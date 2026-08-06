@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerador Dinâmico: Bancada Cooktop</title>
+    <style>
+        :root {
+            --bg-color: #f8fafc;
+            --panel-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --primary: #059669;
+            --primary-hover: #047857;
+            --danger: #ef4444;
+        }
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .container {
+            max-width: 1200px;
+            width: 100%;
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 20px;
+        }
+        @media (max-width: 900px) {
+            .container { grid-template-columns: 1fr; }
+        }
+        .panel {
+            background-color: var(--panel-bg);
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            border: 1px solid var(--border);
+        }
+        h1, h2, h3 { margin-top: 0; }
+        .form-group { margin-bottom: 12px; }
+        label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; color: var(--text-main); }
+        input[type="number"], select {
+            width: 100%; padding: 8px; border: 1px solid var(--border);
+            border-radius: 6px; font-size: 15px; box-sizing: border-box;
+        }
+        .info-box {
+            background-color: #ecfdf5; border-left: 4px solid var(--primary);
+            padding: 12px; font-size: 13px; margin-bottom: 20px; color: #065f46;
+        }
+        .legend-box {
+            display: flex; flex-direction: column; gap: 6px; font-size: 12px; margin-bottom: 15px;
+            background: #f1f5f9; padding: 10px; border-radius: 6px;
+        }
+        .legend-item { display: flex; align-items: center; gap: 8px; font-weight: bold; }
+        .legend-color { width: 24px; height: 4px; border-radius: 2px; }
+        .error-msg {
+            color: var(--danger); font-size: 13px; font-weight: bold; margin-top: 4px; display: none;
+            background: #fef2f2; padding: 8px; border-radius: 4px; border: 1px solid #fecaca; margin-bottom: 15px;
+        }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+        th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--border); }
+        th { background-color: var(--bg-color); }
+        .svg-wrapper {
+            width: 100%; overflow-x: auto; background: #fff; border: 1px solid var(--border);
+            border-radius: 8px; padding: 20px; box-sizing: border-box;
+        }
+        button {
+            width: 100%; padding: 12px; background-color: var(--primary); color: white;
+            border: none; border-radius: 6px; font-size: 16px; font-weight: bold;
+            cursor: pointer; transition: background 0.2s; margin-top: 10px;
+        }
+        button:hover { background-color: var(--primary-hover); }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- Controles -->
+        <div class="panel">
+            <h2>Medidas do Projeto (cm)</h2>
+            
+            <div class="legend-box">
+                <div class="legend-item"><div class="legend-color" style="background: #059669;"></div> Cotas Visuais (O que os olhos veem)</div>
+                <div class="legend-item"><div class="legend-color" style="background: #475569;"></div> Cotas Estruturais (Para o marmorista)</div>
+            </div>
+            
+            <div id="errorBox" class="error-msg"></div>
+
+            <div class="form-group">
+                <label>Largura Total do Porcelanato</label>
+                <input type="number" id="inpWidth" value="74.6" step="0.1">
+            </div>
+
+            <div class="form-group">
+                <label>Profundidade Total do Porcelanato</label>
+                <input type="number" id="inpDepth" value="62.5" step="0.1">
+            </div>
+
+            <div class="form-group" style="border-top: 1px solid #e2e8f0; padding-top: 12px; margin-top: 12px;">
+                <label>Espaço VISUAL entre os Vidros</label>
+                <input type="number" id="inpCenterVis" value="5.25" step="0.05">
+            </div>
+
+            <div class="form-group">
+                <label>Borda VISUAL Frontal</label>
+                <input type="number" id="inpFrontVis" value="5.25" step="0.05">
+            </div>
+
+            <div class="form-group" style="border-top: 1px solid #e2e8f0; padding-top: 12px; margin-top: 12px;">
+                <label>Recuo do Metalon (Laterais e Frente)</label>
+                <input type="number" id="inpSetback" value="2.0" step="0.1">
+            </div>
+
+            <div class="form-group">
+                <label>O Metalon do fundo terá recuo?</label>
+                <select id="inpBackSetback">
+                    <option value="0">Não, encostado na parede (0 cm)</option>
+                    <option value="1">Sim, recuo igual aos outros lados</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Altura da Saia (Testeira)</label>
+                <input type="number" id="inpSkirt" value="15.0" step="0.1">
+            </div>
+
+            <button onclick="updateProject()">Calcular e Gerar</button>
+        </div>
+
+        <!-- Visualização -->
+        <div class="panel" style="display: flex; flex-direction: column; gap: 20px;">
+            <div>
+                <h3>Planta de Cortes Milimétricos</h3>
+                <div class="svg-wrapper" id="svg-container"></div>
+            </div>
+            
+            <div>
+                <h3>Lista de Cortes</h3>
+                <div id="table-container"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const indGlassW = 28.8, indGlassD = 52.0;
+        const indHoleW = 26.8, indHoleD = 50.0;
+        const gasGlassW = 30.0, gasGlassD = 51.0;
+        const gasHoleW = 26.5, gasHoleD = 47.0;
+        const metalonW = 3.0; 
+
+        function updateProject() {
+            let tWidth = parseFloat(document.getElementById('inpWidth').value);
+            let tDepth = parseFloat(document.getElementById('inpDepth').value);
+            let centerVisGap = parseFloat(document.getElementById('inpCenterVis').value);
+            let frontVisBorder = parseFloat(document.getElementById('inpFrontVis').value);
+            let setback = parseFloat(document.getElementById('inpSetback').value);
+            let skirt = parseFloat(document.getElementById('inpSkirt').value);
+            let hasBackSetback = document.getElementById('inpBackSetback').value === "1";
+            let backSetback = hasBackSetback ? setback : 0;
+            let errorBox = document.getElementById('errorBox');
+            let errors = [];
+
+            // Posições dos Vidros
+            let totalGlasses = indGlassW + centerVisGap + gasGlassW;
+            let sideBorders = (tWidth - totalGlasses) / 2;
+            let igx = sideBorders;
+            let ggx = sideBorders + indGlassW + centerVisGap;
+            let igy = tDepth - frontVisBorder - indGlassD;
+            let ggy = tDepth - frontVisBorder - gasGlassD; 
+
+            // Posições dos Buracos
+            let ihx = igx + (indGlassW - indHoleW) / 2;
+            let ghx = ggx + (gasGlassW - gasHoleW) / 2;
+            let ihy = igy + (indGlassD - indHoleD) / 2;
+            let ghy = ggy + (gasGlassD - gasHoleD) / 2;
+
+            // Limites do Metalon
+            let metalFrontEdge = setback + metalonW; 
+            let metalBackEdge = backSetback + metalonW;
+
+            // Colisões Físicas
+            if (ihx < metalFrontEdge) errors.push(`Colisão Esquerda: O buraco da indução precisa de ${metalFrontEdge}cm livres, mas só tem ${ihx.toFixed(2)}cm.`);
+            if (tWidth - (ghx + gasHoleW) < metalFrontEdge) errors.push(`Colisão Direita: O buraco do gás encosta no metalon direito.`);
+            
+            let centerHoleGapX = ihx + indHoleW; 
+            let centerHoleGapW = ghx - centerHoleGapX; 
+            if (centerHoleGapW < metalonW) errors.push(`Colisão Central: A distância entre os buracos é ${centerHoleGapW.toFixed(2)}cm. Não cabe o metalon de ${metalonW}cm.`);
+            if (tDepth - (ihy + indHoleD) < metalFrontEdge) errors.push(`Colisão Frontal: O buraco da indução esbarra no metalon da frente.`);
+            if (ihy < metalBackEdge) errors.push(`Colisão Fundo: O buraco da indução esbarra no metalon traseiro.`);
+
+            if (errors.length > 0) {
+                errorBox.innerHTML = errors.join("<br>");
+                errorBox.style.display = 'block';
+                return;
+            } else {
+                errorBox.style.display = 'none';
+            }
+
+            let tx = centerHoleGapX + (centerHoleGapW / 2) - (metalonW / 2);
+
+            generateSVG(tWidth, tDepth, setback, backSetback, igx, igy, ggx, ggy, ihx, ihy, ghx, ghy, tx, centerVisGap);
+            generateTable(tWidth, tDepth, setback, backSetback, skirt);
+        }
+
+        function generateSVG(tw, td, sb, bsb, igx, igy, ggx, ggy, ihx, ihy, ghx, ghy, tx, centerVisGap) {
+            const scale = 12; 
+            const padX = 80; 
+            const padY = 80; 
+            const w = tw * scale;
+            const h = td * scale;
+            
+            let svg = `<svg viewBox="-${padX} -${padY} ${w + padX*2} ${h + padY*1.5}" xmlns="http://www.w3.org/2000/svg">`;
+            
+            svg += `
+                <defs>
+                    <pattern id="metal" width="10" height="10" patternUnits="userSpaceOnUse">
+                        <rect width="10" height="10" fill="#cbd5e1" />
+                        <path d="M0,10 l10,-10" stroke="#94a3b8" stroke-width="2" />
+                    </pattern>
+                    <!-- Marcadores Padrão -->
+                    <marker id="arrowhead" markerWidth="6" markerHeight="6" refX="6" refY="3" orient="auto"><polygon points="0 0, 6 3, 0 6" fill="#475569" /></marker>
+                    <marker id="arrowtail" markerWidth="6" markerHeight="6" refX="0" refY="3" orient="auto"><polygon points="6 0, 0 3, 6 6" fill="#475569" /></marker>
+                    <marker id="arrowheadGrn" markerWidth="6" markerHeight="6" refX="6" refY="3" orient="auto"><polygon points="0 0, 6 3, 0 6" fill="#059669" /></marker>
+                    <marker id="arrowtailGrn" markerWidth="6" markerHeight="6" refX="0" refY="3" orient="auto"><polygon points="6 0, 0 3, 6 6" fill="#059669" /></marker>
+                    <!-- Marcadores Internos Vidro (Verde Brilhante) -->
+                    <marker id="arrowheadBrGrn" markerWidth="6" markerHeight="6" refX="6" refY="3" orient="auto"><polygon points="0 0, 6 3, 0 6" fill="#10b981" /></marker>
+                    <marker id="arrowtailBrGrn" markerWidth="6" markerHeight="6" refX="0" refY="3" orient="auto"><polygon points="6 0, 0 3, 6 6" fill="#10b981" /></marker>
+                    <!-- Marcadores Internos Furo (Cinza Claro) -->
+                    <marker id="arrowheadLight" markerWidth="6" markerHeight="6" refX="6" refY="3" orient="auto"><polygon points="0 0, 6 3, 0 6" fill="#cbd5e1" /></marker>
+                    <marker id="arrowtailLight" markerWidth="6" markerHeight="6" refX="0" refY="3" orient="auto"><polygon points="6 0, 0 3, 6 6" fill="#cbd5e1" /></marker>
+                </defs>
+            `;
+
+            // 1. METALON (Fundo da camada)
+            let mY_fundo = bsb * scale;
+            let mY_frente = (td - sb - metalonW) * scale;
+            let mX_esq = sb * scale;
+            let mX_dir = (tw - sb - metalonW) * scale;
+            let mw = metalonW * scale;
+            let comp_horizontal = (tw - sb - sb) * scale;
+            let comp_vertical = (td - sb - metalonW - bsb - metalonW) * scale;
+            let y_interno = (bsb + metalonW) * scale;
+
+            svg += `<rect x="${mX_esq}" y="${mY_fundo}" width="${comp_horizontal}" height="${mw}" fill="url(#metal)" stroke="#64748b" />`;
+            svg += `<rect x="${mX_esq}" y="${mY_frente}" width="${comp_horizontal}" height="${mw}" fill="url(#metal)" stroke="#64748b" />`;
+            svg += `<rect x="${mX_esq}" y="${y_interno}" width="${mw}" height="${comp_vertical}" fill="url(#metal)" stroke="#64748b" />`; 
+            svg += `<rect x="${mX_dir}" y="${y_interno}" width="${mw}" height="${comp_vertical}" fill="url(#metal)" stroke="#64748b" />`; 
+            svg += `<rect x="${tx * scale}" y="${y_interno}" width="${mw}" height="${comp_vertical}" fill="url(#metal)" stroke="#64748b" />`; 
+
+            // 2. PORCELANATO (Camada intermediária)
+            svg += `<path d="M0,0 L${w},0 L${w},${h} L0,${h} Z 
+                    M${ihx*scale},${ihy*scale} L${(ihx+indHoleW)*scale},${ihy*scale} L${(ihx+indHoleW)*scale},${(ihy+indHoleD)*scale} L${ihx*scale},${(ihy+indHoleD)*scale} Z
+                    M${ghx*scale},${ghy*scale} L${(ghx+gasHoleW)*scale},${ghy*scale} L${(ghx+gasHoleW)*scale},${(ghy+gasHoleD)*scale} L${ghx*scale},${(ghy+gasHoleD)*scale} Z" 
+                    fill="#e2e8f0" fill-opacity="0.85" fill-rule="evenodd" stroke="#64748b" stroke-width="2" />`;
+
+            // 3. VIDROS (Camada superior)
+            svg += `<rect x="${igx*scale}" y="${igy*scale}" width="${indGlassW*scale}" height="${indGlassD*scale}" fill="#0f172a" fill-opacity="0.75" rx="4" />`;
+            svg += `<rect x="${ggx*scale}" y="${ggy*scale}" width="${gasGlassW*scale}" height="${gasGlassD*scale}" fill="#0f172a" fill-opacity="0.75" rx="4" />`;
+            
+            svg += `<text x="${(igx + indGlassW/2)*scale}" y="${(igy + indGlassD/2)*scale + 6}" fill="#fff" font-family="sans-serif" font-size="16" text-anchor="middle" font-weight="bold" letter-spacing="1">INDUÇÃO</text>`;
+            svg += `<text x="${(ggx + gasGlassW/2)*scale}" y="${(ggy + gasGlassD/2)*scale + 6}" fill="#fff" font-family="sans-serif" font-size="16" text-anchor="middle" font-weight="bold" letter-spacing="1">GÁS</text>`;
+            
+
+            // 4. COTAS E MEDIDAS EXTERNAS
+            const styleStruct = `stroke="#475569" stroke-width="1.5" marker-start="url(#arrowtail)" marker-end="url(#arrowhead)"`;
+            const styleVisual = `stroke="#059669" stroke-width="2" marker-start="url(#arrowtailGrn)" marker-end="url(#arrowheadGrn)"`;
+            const styleVisIn = `stroke="#10b981" stroke-width="1.5" marker-start="url(#arrowtailBrGrn)" marker-end="url(#arrowheadBrGrn)"`;
+            const styleStrIn = `stroke="#cbd5e1" stroke-width="1.5" marker-start="url(#arrowtailLight)" marker-end="url(#arrowheadLight)"`;
+
+            // Cotas Estruturais Externas (Cortes dos Buracos - Cinzas)
+            let distStructLeft = ihx;
+            svg += `<line x1="0" y1="${ihy*scale - 15}" x2="${ihx*scale}" y2="${ihy*scale - 15}" ${styleStruct} />`;
+            svg += `<text x="${(ihx/2)*scale}" y="${ihy*scale - 22}" font-family="sans-serif" font-size="11" fill="#475569" text-anchor="middle" font-weight="bold">Furo: ${distStructLeft.toFixed(2)}cm</text>`;
+
+            let distStructCenter = ghx - (ihx + indHoleW);
+            let centerStructLineY = ihy*scale - 15;
+            svg += `<line x1="${(ihx+indHoleW)*scale}" y1="${centerStructLineY}" x2="${ghx*scale}" y2="${centerStructLineY}" ${styleStruct} />`;
+            svg += `<text x="${((ihx+indHoleW) + distStructCenter/2)*scale}" y="${centerStructLineY - 7}" font-family="sans-serif" font-size="11" fill="#475569" text-anchor="middle" font-weight="bold">Furo a Furo: ${distStructCenter.toFixed(2)}cm</text>`;
+
+            let distStructRight = tw - (ghx + gasHoleW);
+            let rightHoleEdgeX = ghx + gasHoleW;
+            svg += `<line x1="${rightHoleEdgeX*scale}" y1="${ghy*scale - 15}" x2="${w}" y2="${ghy*scale - 15}" ${styleStruct} />`;
+            svg += `<text x="${(rightHoleEdgeX + distStructRight/2)*scale}" y="${ghy*scale - 22}" font-family="sans-serif" font-size="11" fill="#475569" text-anchor="middle" font-weight="bold">Furo: ${distStructRight.toFixed(2)}cm</text>`;
+
+            let dFrontIndHole = td - (ihy + indHoleD);
+            let arrowIndHX = (ihx + indHoleW - 2) * scale;
+            svg += `<line x1="${arrowIndHX}" y1="${(ihy+indHoleD)*scale}" x2="${arrowIndHX}" y2="${h}" ${styleStruct} />`;
+            svg += `<text x="${arrowIndHX - 5}" y="${h - (dFrontIndHole*scale)/2}" font-family="sans-serif" font-size="11" fill="#475569" text-anchor="end" alignment-baseline="middle" font-weight="bold">Buraco: ${dFrontIndHole.toFixed(2)}cm</text>`;
+
+            let dFrontGasHole = td - (ghy + gasHoleD);
+            let arrowGasHX = (ghx + gasHoleW - 2) * scale;
+            svg += `<line x1="${arrowGasHX}" y1="${(ghy+gasHoleD)*scale}" x2="${arrowGasHX}" y2="${h}" ${styleStruct} />`;
+            svg += `<text x="${arrowGasHX - 5}" y="${h - (dFrontGasHole*scale)/2}" font-family="sans-serif" font-size="11" fill="#475569" text-anchor="end" alignment-baseline="middle" font-weight="bold">Buraco: ${dFrontGasHole.toFixed(2)}cm</text>`;
+
+            // Cotas Totais (Externas)
+            svg += `<line x1="0" y1="-30" x2="${w}" y2="-30" ${styleStruct} />`;
+            svg += `<text x="${w/2}" y="-40" font-family="sans-serif" font-size="14" fill="#334155" text-anchor="middle" font-weight="bold">Largura Total: ${tw.toFixed(1)} cm</text>`;
+            svg += `<line x1="-30" y1="0" x2="-30" y2="${h}" ${styleStruct} />`;
+            svg += `<text x="-40" y="${h/2}" font-family="sans-serif" font-size="14" fill="#334155" text-anchor="middle" font-weight="bold" transform="rotate(-90, -40, ${h/2})">Profundidade: ${td.toFixed(1)} cm</text>`;
+
+            // Cotas Visuais Externas (Bordas dos Vidros - Verdes)
+            let bEsq = igx;
+            let bDir = tw - (ggx + gasGlassW);
+            let dFrontIndGlass = td - (igy + indGlassD);
+            let dFrontGasGlass = td - (ggy + gasGlassD); 
+
+            svg += `<line x1="0" y1="${h + 20}" x2="${bEsq*scale}" y2="${h + 20}" ${styleVisual} />`;
+            svg += `<text x="${(bEsq/2)*scale}" y="${h + 35}" font-family="sans-serif" font-size="12" fill="#059669" text-anchor="middle" font-weight="bold">${bEsq.toFixed(2)}cm</text>`;
+
+            let rightEdge = ggx + gasGlassW;
+            svg += `<line x1="${rightEdge*scale}" y1="${h + 20}" x2="${w}" y2="${h + 20}" ${styleVisual} />`;
+            svg += `<text x="${(rightEdge + bDir/2)*scale}" y="${h + 35}" font-family="sans-serif" font-size="12" fill="#059669" text-anchor="middle" font-weight="bold">${bDir.toFixed(2)}cm</text>`;
+
+            svg += `<line x1="${(igx+indGlassW)*scale}" y1="${h + 20}" x2="${ggx*scale}" y2="${h + 20}" ${styleVisual} />`;
+            svg += `<text x="${((igx+indGlassW) + centerVisGap/2)*scale}" y="${h + 35}" font-family="sans-serif" font-size="12" fill="#059669" text-anchor="middle" font-weight="bold">${centerVisGap.toFixed(2)}cm</text>`;
+            
+            let arrowVX1 = (igx + 2) * scale;
+            svg += `<line x1="${arrowVX1}" y1="${(igy+indGlassD)*scale}" x2="${arrowVX1}" y2="${h}" ${styleVisual} />`;
+            svg += `<text x="${arrowVX1 + 5}" y="${h - (dFrontIndGlass*scale)/2}" font-family="sans-serif" font-size="12" fill="#059669" font-weight="bold" alignment-baseline="middle">Vidro: ${dFrontIndGlass.toFixed(2)}cm</text>`;
+
+            let arrowVX2 = (ggx + 2) * scale;
+            svg += `<line x1="${arrowVX2}" y1="${(ggy+gasGlassD)*scale}" x2="${arrowVX2}" y2="${h}" ${styleVisual} />`;
+            svg += `<text x="${arrowVX2 + 5}" y="${h - (dFrontGasGlass*scale)/2}" font-family="sans-serif" font-size="12" fill="#059669" font-weight="bold" alignment-baseline="middle">Vidro: ${dFrontGasGlass.toFixed(2)}cm</text>`;
+
+            // Recuo do Metalon
+            if (sb > 0) {
+                let metalonArrowY = h / 2;
+                svg += `<line x1="0" y1="${metalonArrowY}" x2="${sb*scale}" y2="${metalonArrowY}" ${styleStruct} />`;
+                svg += `<text x="${(sb*scale)/2}" y="${metalonArrowY - 5}" font-family="sans-serif" font-size="11" fill="#475569" text-anchor="middle">Metalon: -${sb}cm</text>`;
+            }
+
+            // ================= COTAS INTERNAS (DIMENSÕES DOS APARELHOS) =================
+            
+            // 1. INDUÇÃO - VIDRO (Top e Direita)
+            svg += `<line x1="${igx*scale + 6}" y1="${igy*scale + 25}" x2="${(igx+indGlassW)*scale - 6}" y2="${igy*scale + 25}" ${styleVisIn} />`;
+            svg += `<text x="${(igx + indGlassW/2)*scale}" y="${igy*scale + 20}" font-family="sans-serif" font-size="11" fill="#10b981" text-anchor="middle" font-weight="bold">Vidro: ${indGlassW}cm</text>`;
+
+            svg += `<line x1="${(igx+indGlassW)*scale - 25}" y1="${igy*scale + 6}" x2="${(igx+indGlassW)*scale - 25}" y2="${(igy+indGlassD)*scale - 6}" ${styleVisIn} />`;
+            svg += `<text x="${(igx+indGlassW)*scale - 30}" y="${(igy + indGlassD/2)*scale}" font-family="sans-serif" font-size="11" fill="#10b981" text-anchor="middle" font-weight="bold" transform="rotate(-90, ${(igx+indGlassW)*scale - 30}, ${(igy + indGlassD/2)*scale})">Vidro: ${indGlassD}cm</text>`;
+
+            // 2. INDUÇÃO - FURO (Bottom e Esquerda)
+            svg += `<line x1="${ihx*scale + 6}" y1="${(ihy+indHoleD)*scale - 25}" x2="${(ihx+indHoleW)*scale - 6}" y2="${(ihy+indHoleD)*scale - 25}" ${styleStrIn} />`;
+            svg += `<text x="${(ihx + indHoleW/2)*scale}" y="${(ihy+indHoleD)*scale - 30}" font-family="sans-serif" font-size="11" fill="#cbd5e1" text-anchor="middle" font-weight="bold">Furo: ${indHoleW}cm</text>`;
+
+            svg += `<line x1="${ihx*scale + 25}" y1="${ihy*scale + 6}" x2="${ihx*scale + 25}" y2="${(ihy+indHoleD)*scale - 6}" ${styleStrIn} />`;
+            svg += `<text x="${ihx*scale + 20}" y="${(ihy + indHoleD/2)*scale}" font-family="sans-serif" font-size="11" fill="#cbd5e1" text-anchor="middle" font-weight="bold" transform="rotate(-90, ${ihx*scale + 20}, ${(ihy + indHoleD/2)*scale})">Furo: ${indHoleD}cm</text>`;
+
+            // 3. GÁS - VIDRO (Top e Direita)
+            svg += `<line x1="${ggx*scale + 6}" y1="${ggy*scale + 25}" x2="${(ggx+gasGlassW)*scale - 6}" y2="${ggy*scale + 25}" ${styleVisIn} />`;
+            svg += `<text x="${(ggx + gasGlassW/2)*scale}" y="${ggy*scale + 20}" font-family="sans-serif" font-size="11" fill="#10b981" text-anchor="middle" font-weight="bold">Vidro: ${gasGlassW}cm</text>`;
+
+            svg += `<line x1="${(ggx+gasGlassW)*scale - 25}" y1="${ggy*scale + 6}" x2="${(ggx+gasGlassW)*scale - 25}" y2="${(ggy+gasGlassD)*scale - 6}" ${styleVisIn} />`;
+            svg += `<text x="${(ggx+gasGlassW)*scale - 30}" y="${(ggy + gasGlassD/2)*scale}" font-family="sans-serif" font-size="11" fill="#10b981" text-anchor="middle" font-weight="bold" transform="rotate(-90, ${(ggx+gasGlassW)*scale - 30}, ${(ggy + gasGlassD/2)*scale})">Vidro: ${gasGlassD}cm</text>`;
+
+            // 4. GÁS - FURO (Bottom e Esquerda)
+            svg += `<line x1="${ghx*scale + 6}" y1="${(ghy+gasHoleD)*scale - 25}" x2="${(ghx+gasHoleW)*scale - 6}" y2="${(ghy+gasHoleD)*scale - 25}" ${styleStrIn} />`;
+            svg += `<text x="${(ghx + gasHoleW/2)*scale}" y="${(ghy+gasHoleD)*scale - 30}" font-family="sans-serif" font-size="11" fill="#cbd5e1" text-anchor="middle" font-weight="bold">Furo: ${gasHoleW}cm</text>`;
+
+            svg += `<line x1="${ghx*scale + 25}" y1="${ghy*scale + 6}" x2="${ghx*scale + 25}" y2="${(ghy+gasHoleD)*scale - 6}" ${styleStrIn} />`;
+            svg += `<text x="${ghx*scale + 20}" y="${(ghy + gasHoleD/2)*scale}" font-family="sans-serif" font-size="11" fill="#cbd5e1" text-anchor="middle" font-weight="bold" transform="rotate(-90, ${ghx*scale + 20}, ${(ghy + gasHoleD/2)*scale})">Furo: ${gasHoleD}cm</text>`;
+
+            svg += `</svg>`;
+            document.getElementById('svg-container').innerHTML = svg;
+        }
+
+        function generateTable(tw, td, sb, bsb, skirt) {
+            let mHorizontal = tw - (sb * 2);
+            let mVertical = td - bsb - sb - (metalonW * 2); 
+            
+            let html = `
+            <table>
+                <thead>
+                    <tr><th>Material</th><th>Descrição</th><th>Qtd</th></tr>
+                </thead>
+                <tbody>
+                    <tr style="background:#f1f5f9"><td colspan="3"><b>Pedra (Porcelanato)</b></td></tr>
+                    <tr><td>Tampo Principal</td><td>${tw.toFixed(1)} cm x ${td.toFixed(1)} cm</td><td>1</td></tr>
+                    <tr><td>Saia Frontal (45º)</td><td>${tw.toFixed(1)} cm x ${skirt.toFixed(1)} cm</td><td>1</td></tr>
+                    <tr><td>Saias Laterais (45º)</td><td>${td.toFixed(1)} cm x ${skirt.toFixed(1)} cm</td><td>2</td></tr>
+                    <tr style="background:#f1f5f9"><td colspan="3"><b>Metalon 50x30 mm (Deitado)</b></td></tr>
+                    <tr><td>Travessas Longas (Frente/Fundo)</td><td>${mHorizontal.toFixed(1)} cm</td><td>2</td></tr>
+                    <tr><td>Travessas Curtas (Laterais/Meio)</td><td>${mVertical.toFixed(1)} cm</td><td>3</td></tr>
+                    <tr><td><b>Total Linear Estimado</b></td><td><b>${((mHorizontal*2 + mVertical*3)/100).toFixed(2)} Metros</b></td><td>-</td></tr>
+                </tbody>
+            </table>`;
+            document.getElementById('table-container').innerHTML = html;
+        }
+
+        window.onload = updateProject;
+    </script>
+</body>
+</html>
